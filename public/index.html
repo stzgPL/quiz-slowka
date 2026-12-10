@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz ze słówek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    // Ustaw motyw od razu, żeby nie było mignięcia.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <style>
+    :root {
+      --brand: #6127F5;
+      --bg: #6127F5;
+      --card: #ffffff;
+      --text: #1b1236;
+      --muted: #6b6488;
+      --field: #f3effe;
+      --line: #e0d6fb;
+      --brand-text: #6127F5;
+      --soft: #efe8ff;
+      --good-bg: #e3f7ec; --good-fg: #14573a;
+      --bad-bg: #fde8ec;  --bad-fg: #8a1f33;
+      --shadow: 0 24px 60px rgba(20, 5, 80, .35);
+    }
+    [data-theme="dark"] {
+      --bg: #0e0a1f;
+      --card: #1a1433;
+      --text: #f1ecff;
+      --muted: #a79dcc;
+      --field: #241c47;
+      --line: #33295f;
+      --brand-text: #a98bff;
+      --soft: #2a2058;
+      --good-bg: #12372a; --good-fg: #8fe3b6;
+      --bad-bg: #3d1822;  --bad-fg: #ffb3c0;
+      --shadow: 0 24px 60px rgba(0, 0, 0, .55);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Sora", system-ui, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      transition: background .25s ease;
+    }
+    .app {
+      width: min(760px, 100%);
+      background: var(--card);
+      border-radius: 32px;
+      padding: 34px;
+      box-shadow: var(--shadow);
+      transition: background .25s ease;
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 6vw, 42px); font-weight: 800; letter-spacing: -.02em; color: var(--brand-text); }
+    h2 { font-weight: 700; }
+    .muted { color: var(--muted); line-height: 1.55; font-size: 15px; }
+    .error { color: var(--bad-fg); font-weight: 700; }
+    .hidden { display: none !important; }
+
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px;
+      background: rgba(255, 255, 255, .18);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      backdrop-filter: blur(6px);
+    }
+    .theme-toggle:hover { background: rgba(255, 255, 255, .3); }
+
+    .setup { display: grid; gap: 18px; margin-top: 24px; }
+    label { font-weight: 700; display: grid; gap: 8px; font-size: 15px; }
+    input[type="file"], input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+      font-weight: 500;
+    }
+    input[type="file"]::file-selector-button {
+      border: 0; border-radius: 10px; padding: 8px 12px; margin-right: 12px;
+      background: var(--brand); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+    }
+    input[type="number"] { max-width: 170px; }
+    input:focus-visible, button:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 3px; }
+    .row { display: flex; gap: 20px; flex-wrap: wrap; }
+
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 15px 22px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--brand);
+      color: #fff;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .secondary { background: var(--soft); color: var(--text); }
+    .big { font-size: 18px; padding: 17px 34px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .chip { background: var(--soft); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; }
+    .timer { color: var(--brand-text); font-variant-numeric: tabular-nums; min-width: 110px; text-align: center; }
+    .timer.low { background: var(--bad-bg); color: var(--bad-fg); }
+
+    .bar { height: 8px; background: var(--soft); border-radius: 20px; overflow: hidden; margin-bottom: 8px; }
+    .bar > div { height: 100%; width: 0; background: var(--brand-text); border-radius: 20px; }
+    #progressBar { transition: width .25s ease; }
+    #timerFill { width: 100%; transition: width .25s linear; background: var(--brand-text); }
+    #timerFill.low { background: var(--bad-fg); }
+    .timerwrap { margin-bottom: 26px; }
+
+    .question { font-size: clamp(26px, 5vw, 40px); line-height: 1.2; font-weight: 800; letter-spacing: -.02em; margin: 22px 0 26px; }
+
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .answer {
+      display: flex; align-items: center; gap: 14px;
+      min-height: 80px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: var(--tile);
+      color: var(--tile-fg);
+      text-align: left;
+      font-size: 17px;
+      line-height: 1.3;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, .25);
+    }
+    .answer:hover:not(:disabled) { transform: translateY(-2px); }
+    .answer:disabled { opacity: 1; cursor: default; }
+    .badge {
+      flex: none; width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--badge); font-weight: 800;
+    }
+    .a0 { --tile: #D92D4A; --tile-fg: #fff;    --badge: rgba(255,255,255,.25); }
+    .a1 { --tile: #F2A100; --tile-fg: #2b1c00; --badge: rgba(43,28,0,.15); }
+    .a2 { --tile: #0B7F6B; --tile-fg: #fff;    --badge: rgba(255,255,255,.25); }
+    .a3 { --tile: #2F6FED; --tile-fg: #fff;    --badge: rgba(255,255,255,.25); }
+    .answer.dim, .answer.dim:disabled { opacity: .3; box-shadow: none; }
+    .answer.correct { outline: 4px solid var(--text); outline-offset: 3px; }
+    .answer.wrong { outline: 4px dashed var(--bad-fg); outline-offset: 3px; }
+
+    .feedback { margin-top: 20px; padding: 15px 18px; border-radius: 16px; line-height: 1.5; font-weight: 600; }
+    .feedback.ok { background: var(--good-bg); color: var(--good-fg); }
+    .feedback.no { background: var(--bad-bg); color: var(--bad-fg); }
+
+    .result { text-align: center; padding: 10px 0 0; }
+    .percent { font-size: clamp(64px, 16vw, 104px); font-weight: 800; letter-spacing: -.03em; color: var(--brand-text); margin: 10px 0; }
+    .summary { text-align: left; margin-top: 32px; display: grid; gap: 24px; }
+    .summary h2 { font-size: 18px; margin: 0 0 10px; }
+    .summary ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .summary li { padding: 11px 14px; border-radius: 14px; line-height: 1.4; font-size: 15px; }
+    .summary li.good { background: var(--good-bg); color: var(--good-fg); }
+    .summary li.bad { background: var(--bad-bg); color: var(--bad-fg); }
+
+    .rank-list { list-style: none; margin: 12px 0 18px; padding: 0; display: grid; gap: 8px; }
+    li.rank { background: var(--soft); color: var(--text); border-radius: 14px; padding: 11px 14px; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; }
+    li.rank.me { outline: 2px solid var(--brand-text); }
+    .code { font-size: 30px; letter-spacing: .2em; color: var(--brand-text); font-weight: 800; }
+    @media (max-width: 560px) {
+      .app { padding: 22px; border-radius: 26px; }
+      .answers { grid-template-columns: 1fr; }
+      .theme-toggle { top: 10px; right: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <button id="themeToggle" class="theme-toggle" aria-label="Zmień motyw kolorystyczny">🌙 Ciemny</button>
+
+  <main class="app">
+    <section id="homeScreen">
+      <h1>Quiz ze słówek</h1>
+      <p class="muted">Wpisz swoją nazwę, a potem utwórz lobby albo dołącz do znajomego kodem.</p>
+      <div class="setup">
+        <label>Twoja nazwa
+          <input type="text" id="playerName" maxlength="20" placeholder="np. Ania">
+        </label>
+        <div class="actions" style="margin-top:0"><button id="createButton" class="big">Utwórz lobby</button></div>
+        <label>Kod lobby
+          <input type="text" id="joinCode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;max-width:170px">
+        </label>
+        <div class="actions" style="margin-top:0"><button id="joinButton" class="secondary">Dołącz</button></div>
+        <p id="homeStatus" class="muted" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="modeScreen" class="hidden">
+      <h1>Lobby <span class="code" id="modeCode"></span></h1>
+      <p class="muted">Znajomi mogą dołączyć tym kodem. Wybierz, jak chcesz grać.</p>
+      <div class="actions">
+        <button id="soloButton" class="big">Gram sam</button>
+        <button id="groupButton" class="big secondary">Gram z innymi</button>
+      </div>
+      <p id="modeStatus" class="error"></p>
+    </section>
+
+    <section id="setupScreen" class="hidden">
+      <h1>Quiz ze słówek</h1>
+      <p class="muted">Wybierz plik TXT ze słówkami, ustaw liczbę pytań i czas, a potem kliknij „Start”.</p>
+      <div id="lobbyPanel" class="setup hidden">
+        <p class="muted">Kod lobby: <span class="code" id="lobbyCodeText"></span></p>
+        <label>Twoja nazwa
+          <input type="text" id="lobbyName" maxlength="20">
+        </label>
+        <div>
+          <strong>Gracze</strong>
+          <ul id="players" class="rank-list"></ul>
+        </div>
+        <p id="waitMsg" class="muted"></p>
+      </div>
+      <div class="setup" id="setupFields">
+        <label>
+          Plik ze słówkami (.txt)
+          <input type="file" id="vocabularyFile" accept=".txt,text/plain">
+        </label>
+        <div class="row">
+          <label>
+            Liczba pytań
+            <input type="number" id="questionCount" value="25" min="1" max="500">
+          </label>
+          <label>
+            Czas na pytanie (sekundy)
+            <input type="number" id="timeLimit" value="30" min="0" max="600" step="1">
+          </label>
+        </div>
+        <p class="muted">Czas liczony jest osobno dla każdego pytania. Wpisz <strong>0</strong> w polu czasu, aby grać bez limitu. Format linii w pliku: <strong>angielski | polski</strong></p>
+        <p id="status" class="muted" aria-live="polite">Wybierz plik slowka.txt, aby rozpocząć.</p>
+        <div class="actions" style="margin-top:0">
+          <button id="startButton" class="big" disabled>Start</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="quizScreen" class="hidden">
+      <div class="topline">
+        <span id="questionCounter" class="chip">Pytanie 1</span>
+        <span id="timer" class="chip timer">⏱ --:--</span>
+        <span id="scoreCounter" class="chip">Poprawne: 0</span>
+      </div>
+      <div class="bar"><div id="progressBar"></div></div>
+      <div id="timerWrap" class="bar timerwrap"><div id="timerFill"></div></div>
+      <h2 id="questionText" class="question"></h2>
+      <div id="answers" class="answers"></div>
+      <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+      <div class="actions">
+        <button id="nextButton" class="hidden">Dalej</button>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="hidden result">
+      <h1 id="resultTitle">Quiz zakończony!</h1>
+      <div id="percentResult" class="percent">0%</div>
+      <p id="scoreResult" class="muted"></p>
+      <div class="actions" style="justify-content:center">
+        <button id="restartButton">Nowy quiz</button>
+        <button id="changeFileButton" class="secondary">Wybierz inny plik</button>
+        <button id="homeButton" class="secondary">Menu główne</button>
+      </div>
+      <h2 id="boardTitle" class="hidden">🏆 Ranking</h2>
+      <ul id="board" class="rank-list hidden"></ul>
+      <div id="summary" class="summary"></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const setupScreen = $("setupScreen");
+    const quizScreen = $("quizScreen");
+    const resultScreen = $("resultScreen");
+    const statusText = $("status");
+    const startButton = $("startButton");
+    const fileInput = $("vocabularyFile");
+    const timerEl = $("timer");
+    const timerFill = $("timerFill");
+
+    let vocabulary = [];   // [{en, pl}]
+    let quiz = [];         // [{question, answers, correctIndex, correctText}]
+    let results = [];      // [{question, correct, given, correctText}]
+    let current = 0;
+    let correctCount = 0;
+    let answered = false;
+    let timerId = null;
+    let endTime = 0;
+    let hasLimit = false;
+    let secondsPerQuestion = 30;
+
+    /* ---------- Motyw jasny / ciemny ---------- */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      $("themeToggle").textContent = theme === "dark" ? "☀️ Jasny" : "🌙 Ciemny";
+      try { localStorage.setItem("theme", theme); } catch (e) {}
+    }
+    applyTheme(document.documentElement.getAttribute("data-theme") || "light");
+    $("themeToggle").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    /* ---------- Wczytywanie słówek ---------- */
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function parseVocabulary(text) {
+      const seen = new Set();
+      const result = [];
+      text.split(/\r?\n/).forEach((line) => {
+        line = line.trim();
+        if (!line || line.startsWith("#")) return;
+        const parts = line.split("|");
+        if (parts.length !== 2) return;
+        const en = parts[0].trim();
+        const pl = parts[1].trim();
+        if (!en || !pl || seen.has(en.toLowerCase())) return;
+        seen.add(en.toLowerCase());
+        result.push({ en, pl });
+      });
+      return result;
+    }
+
+    function setStatus(msg, isError = false) {
+      statusText.textContent = msg;
+      statusText.className = isError ? "error" : "muted";
+    }
+
+    function loadText(text, name) {
+      const words = parseVocabulary(text);
+      if (words.length < 4) {
+        vocabulary = [];
+        startButton.disabled = true;
+        setStatus("Plik musi zawierać co najmniej 4 poprawne linie w formacie: angielski | polski.", true);
+        return;
+      }
+      vocabulary = words;
+      $("questionCount").max = words.length;
+      if (+$("questionCount").value > words.length) $("questionCount").value = words.length;
+      startButton.disabled = false;
+      setStatus(`Wczytano ${words.length} słówek z pliku ${name}. Kliknij „Start”.`);
+    }
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadText(reader.result, file.name);
+      reader.onerror = () => setStatus("Nie udało się odczytać pliku.", true);
+      reader.readAsText(file, "UTF-8");
+    });
+
+    // Po otwarciu przez serwer (http) spróbuj wczytać slowka.txt automatycznie.
+    if (location.protocol.startsWith("http")) {
+      fetch("slowka.txt")
+        .then((r) => (r.ok ? r.text() : Promise.reject()))
+        .then((t) => loadText(t, "slowka.txt"))
+        .catch(() => {});
+    }
+
+    /* ---------- Budowa quizu ---------- */
+    function buildQuiz(count) {
+      const picked = shuffle(vocabulary).slice(0, count);
+      return picked.map((item) => {
+        const others = shuffle(vocabulary.filter((w) => w.en !== item.en && w.pl !== item.pl));
+        const distractors = [];
+        for (const o of others) {
+          if (!distractors.includes(o.pl)) distractors.push(o.pl);
+          if (distractors.length === 3) break;
+        }
+        const answers = shuffle([item.pl, ...distractors]);
+        return { question: item.en, answers, correctIndex: answers.indexOf(item.pl), correctText: item.pl };
+      });
+    }
+
+    /* ---------- Licznik czasu (na pytanie) ---------- */
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function stopTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+    }
+
+    function startQuestionTimer() {
+      stopTimer();
+      timerEl.classList.remove("low");
+      timerFill.classList.remove("low");
+      timerFill.style.transition = "none";
+      timerFill.style.width = "100%";
+      void timerFill.offsetWidth;
+      timerFill.style.transition = "";
+      $("timerWrap").classList.toggle("hidden", !hasLimit);
+      if (!hasLimit) {
+        timerEl.textContent = "⏱ bez limitu";
+        return;
+      }
+      endTime = Date.now() + secondsPerQuestion * 1000;
+      timerEl.textContent = `⏱ ${formatTime(secondsPerQuestion)}`;
+      timerId = setInterval(tick, 250);
+    }
+
+    function tick() {
+      const msLeft = Math.max(0, endTime - Date.now());
+      const left = Math.ceil(msLeft / 1000);
+      timerEl.textContent = `⏱ ${formatTime(left)}`;
+      timerFill.style.width = `${(msLeft / (secondsPerQuestion * 1000)) * 100}%`;
+      const low = left <= 5;
+      timerEl.classList.toggle("low", low);
+      timerFill.classList.toggle("low", low);
+      if (left <= 0) {
+        stopTimer();
+        timeUp();
+      }
+    }
+
+    /* ---------- Przebieg quizu ---------- */
+    startButton.addEventListener("click", () => {
+      let count = parseInt($("questionCount").value, 10);
+      if (!count || count < 1) count = 1;
+      count = Math.min(count, vocabulary.length);
+      $("questionCount").value = count;
+
+      secondsPerQuestion = parseInt($("timeLimit").value, 10) || 0;
+      hasLimit = secondsPerQuestion > 0;
+
+      if (mode === "group") { groupStart(count); return; }
+      quiz = buildQuiz(count);
+      current = 0;
+      correctCount = 0;
+      results = [];
+
+      setupScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderQuestion();
+    });
+
+    function renderQuestion() {
+      const q = quiz[current];
+      answered = false;
+
+      $("questionCounter").textContent = `Pytanie ${current + 1} z ${quiz.length}`;
+      $("scoreCounter").textContent = `Poprawne: ${correctCount}`;
+      $("progressBar").style.width = `${(current / quiz.length) * 100}%`;
+      $("questionText").textContent = q.question;
+      $("feedback").className = "feedback hidden";
+      $("nextButton").classList.add("hidden");
+
+      const box = $("answers");
+      box.innerHTML = "";
+      q.answers.forEach((answer, i) => {
+        const b = document.createElement("button");
+        b.className = `answer a${i}`;
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = String.fromCharCode(65 + i);
+        const txt = document.createElement("span");
+        txt.textContent = answer;
+        b.append(badge, txt);
+        b.addEventListener("click", () => chooseAnswer(i));
+        box.appendChild(b);
+      });
+
+      startQuestionTimer();
+    }
+
+    function reveal(selected) {
+      const q = quiz[current];
+      [...$("answers").children].forEach((b, i) => {
+        b.disabled = true;
+        const badge = b.firstChild;
+        if (i === q.correctIndex) {
+          b.classList.add("correct");
+          badge.textContent = "✓";
+        } else if (i === selected) {
+          b.classList.add("wrong");
+          badge.textContent = "✗";
+        } else {
+          b.classList.add("dim");
+        }
+      });
+    }
+
+    function showFeedback(ok, text) {
+      const f = $("feedback");
+      f.textContent = text;
+      f.className = `feedback ${ok ? "ok" : "no"}`;
+      $("scoreCounter").textContent = `Poprawne: ${correctCount}`;
+      $("nextButton").textContent = current === quiz.length - 1 ? "Zobacz wynik" : "Dalej";
+      $("nextButton").classList.remove("hidden");
+    }
+
+    async function submit(index) {
+      if (answered) return;
+      answered = true;
+      stopTimer();
+      const q = quiz[current];
+      if (mode === "group") {
+        try {
+          const r = await api("answer", { code: lobbyCode, idx: current, index });
+          q.correctIndex = r.correctIndex;
+          q.correctText = r.correctText;
+        } catch (e) {
+          answered = false;
+          const f = $("feedback");
+          f.textContent = e.message;
+          f.className = "feedback no";
+          return;
+        }
+      }
+      const ok = index === q.correctIndex;
+      results.push({ question: q.question, correct: ok, given: index >= 0 ? q.answers[index] : null, correctText: q.correctText });
+      if (ok) correctCount++;
+      reveal(index);
+      showFeedback(ok, index < 0 ? `Czas minął! Poprawna odpowiedź: ${q.correctText}.`
+        : ok ? "Brawo! To poprawna odpowiedź." : `Nie tym razem. Poprawna odpowiedź: ${q.correctText}.`);
+    }
+    function chooseAnswer(index) { submit(index); }
+    function timeUp() { submit(-1); }
+
+    $("nextButton").addEventListener("click", () => {
+      if (current >= quiz.length - 1) {
+        showResult();
+      } else {
+        current++;
+        renderQuestion();
+      }
+    });
+
+    /* ---------- Wynik i podsumowanie ---------- */
+    function showResult() {
+      stopTimer();
+      const total = quiz.length;
+      const percent = Math.round((correctCount / total) * 100);
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      $("resultTitle").textContent = "Quiz zakończony!";
+      $("percentResult").textContent = `${percent}%`;
+      $("scoreResult").textContent =
+        `Twój wynik: ${correctCount} z ${total} punktów. Dobrych odpowiedzi: ${correctCount}, złych: ${total - correctCount}.`;
+      renderSummary();
+      const g = mode === "group";
+      $("restartButton").textContent = g ? "Wróć do lobby" : "Nowy quiz";
+      $("changeFileButton").classList.toggle("hidden", g);
+      $("boardTitle").classList.toggle("hidden", !g);
+      $("board").classList.toggle("hidden", !g);
+      if (g && lastState) renderBoard(lastState);
+    }
+
+    function addSection(title, items, cls, describe) {
+      const wrap = document.createElement("div");
+      const h = document.createElement("h2");
+      h.textContent = title;
+      wrap.appendChild(h);
+      if (!items.length) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "Brak.";
+        wrap.appendChild(p);
+      } else {
+        const ul = document.createElement("ul");
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = cls;
+          li.textContent = describe(item);
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+      }
+      $("summary").appendChild(wrap);
+    }
+
+    function renderSummary() {
+      $("summary").innerHTML = "";
+      const good = results.filter((r) => r.correct);
+      const bad = results.filter((r) => !r.correct);
+      addSection(`✅ Dobre odpowiedzi (${good.length})`, good, "good",
+        (r) => `${r.question} → ${r.correctText}`);
+      addSection(`❌ Złe odpowiedzi (${bad.length})`, bad, "bad",
+        (r) => `${r.question} — Twoja odpowiedź: ${r.given === null ? "brak (czas minął)" : r.given}; poprawna: ${r.correctText}`);
+    }
+
+    $("restartButton").addEventListener("click", async () => {
+      if (mode === "group") {
+        if (isHost) { try { await api("reset", { code: lobbyCode }); } catch (e) {} }
+        inGroupQuiz = false;
+      }
+      show(setupScreen);
+    });
+
+    $("changeFileButton").addEventListener("click", () => {
+      resultScreen.classList.add("hidden");
+      setupScreen.classList.remove("hidden");
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    /* ---------- Lobby i gra grupowa ---------- */
+    const homeScreen = $("homeScreen");
+    const modeScreen = $("modeScreen");
+    let playerId = null;
+    try { playerId = sessionStorage.getItem("pid"); } catch (e) {}
+    if (!playerId) {
+      playerId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
+      try { sessionStorage.setItem("pid", playerId); } catch (e) {}
+    }
+    let lobbyCode = null, isHost = false, mode = "solo", pollId = null, inGroupQuiz = false, lastState = null;
+
+    const api = (action, data = {}) =>
+      fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, playerId, ...data }),
+      }).then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "Błąd serwera");
+        return j;
+      });
+
+    const visible = (el) => !el.classList.contains("hidden");
+    function show(el) {
+      [homeScreen, modeScreen, setupScreen, quizScreen, resultScreen].forEach((x) => x.classList.toggle("hidden", x !== el));
+    }
+
+    try { $("playerName").value = localStorage.getItem("pname") || ""; } catch (e) {}
+    function getName() {
+      const n = $("playerName").value.trim().slice(0, 20);
+      try { localStorage.setItem("pname", n); } catch (e) {}
+      return n;
+    }
+    function homeMsg(t) { const p = $("homeStatus"); p.textContent = t; p.className = "error"; }
+
+    $("createButton").addEventListener("click", async () => {
+      const name = getName();
+      if (!name) return homeMsg("Wpisz swoją nazwę.");
+      try {
+        const r = await api("create", { name });
+        lobbyCode = r.code; isHost = true; mode = "solo"; inGroupQuiz = false;
+        $("modeCode").textContent = r.code;
+        $("modeStatus").textContent = "";
+        show(modeScreen);
+      } catch (e) { homeMsg(e.message); }
+    });
+
+    $("joinButton").addEventListener("click", async () => {
+      const name = getName();
+      const code = $("joinCode").value.trim().toUpperCase();
+      if (!name) return homeMsg("Wpisz swoją nazwę.");
+      if (code.length !== 4) return homeMsg("Kod lobby ma 4 litery.");
+      try {
+        const r = await api("join", { code, name });
+        lobbyCode = code; isHost = r.hostId === playerId; mode = "group"; inGroupQuiz = false;
+        enterLobby();
+      } catch (e) { homeMsg(e.message); }
+    });
+
+    function enterLobby() {
+      $("lobbyPanel").classList.remove("hidden");
+      $("setupFields").classList.toggle("hidden", !isHost);
+      show(setupScreen);
+      startPolling();
+    }
+
+    $("soloButton").addEventListener("click", async () => {
+      try {
+        await api("mode", { code: lobbyCode, mode: "solo" });
+        mode = "solo";
+        $("lobbyPanel").classList.add("hidden");
+        $("setupFields").classList.remove("hidden");
+        show(setupScreen);
+      } catch (e) { $("modeStatus").textContent = e.message; }
+    });
+
+    $("groupButton").addEventListener("click", async () => {
+      try {
+        await api("mode", { code: lobbyCode, mode: "group" });
+        mode = "group";
+        enterLobby();
+      } catch (e) { $("modeStatus").textContent = e.message; }
+    });
+
+    $("homeButton").addEventListener("click", () => {
+      stopPolling();
+      if (lobbyCode) api("leave", { code: lobbyCode }).catch(() => {});
+      lobbyCode = null; isHost = false; mode = "solo"; inGroupQuiz = false; lastState = null;
+      show(homeScreen);
+    });
+
+    $("lobbyName").addEventListener("change", async () => {
+      const n = $("lobbyName").value.trim().slice(0, 20);
+      if (!n) return;
+      try { localStorage.setItem("pname", n); } catch (e) {}
+      try { await api("rename", { code: lobbyCode, name: n }); pollState(); } catch (e) {}
+    });
+
+    function startPolling() { stopPolling(); pollState(); pollId = setInterval(pollState, 1200); }
+    function stopPolling() { if (pollId) clearInterval(pollId); pollId = null; }
+
+    async function pollState() {
+      if (!lobbyCode) return;
+      try {
+        const s = await api("state", { code: lobbyCode });
+        lastState = s;
+        renderPlayers(s);
+        if (visible(setupScreen) && mode === "group" && s.status === "playing" && !inGroupQuiz) startGroupQuiz(s);
+        if (visible(resultScreen) && mode === "group") renderBoard(s);
+      } catch (e) {
+        $("waitMsg").textContent = e.message;
+      }
+    }
+
+    function rankItem(left, right, me) {
+      const li = document.createElement("li");
+      li.className = "rank" + (me ? " me" : "");
+      const a = document.createElement("span"); a.textContent = left;
+      const b = document.createElement("span"); b.textContent = right;
+      li.append(a, b);
+      return li;
+    }
+
+    function renderPlayers(s) {
+      $("lobbyCodeText").textContent = lobbyCode;
+      const ul = $("players");
+      ul.innerHTML = "";
+      s.players.forEach((p) => {
+        const me = p.id === playerId;
+        ul.appendChild(rankItem(p.name + (me ? " (Ty)" : ""), p.id === s.hostId ? "👑 host" : "", me));
+      });
+      const mine = s.players.find((p) => p.id === playerId);
+      if (mine && document.activeElement !== $("lobbyName")) $("lobbyName").value = mine.name;
+      const msg = $("waitMsg");
+      msg.classList.toggle("hidden", isHost);
+      msg.textContent = s.mode === "choosing" ? "Host wybiera tryb gry…"
+        : s.mode === "solo" ? "Host gra sam. To lobby jest zamknięte."
+        : "Czekaj, aż host rozpocznie quiz.";
+    }
+
+    function renderBoard(s) {
+      const ul = $("board");
+      ul.innerHTML = "";
+      [...s.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).forEach((p, i) => {
+        const done = p.answered >= s.total;
+        ul.appendChild(rankItem(`${i + 1}. ${p.name}`, `${p.score} / ${s.total}${done ? "" : " (gra…)"}`, p.id === playerId));
+      });
+    }
+
+    async function groupStart(count) {
+      startButton.disabled = true;
+      try {
+        await api("start", { code: lobbyCode, seconds: secondsPerQuestion, questions: buildQuiz(count) });
+        pollState();
+      } catch (e) { setStatus(e.message, true); }
+      startButton.disabled = false;
+    }
+
+    function startGroupQuiz(s) {
+      inGroupQuiz = true;
+      secondsPerQuestion = s.seconds;
+      hasLimit = s.seconds > 0;
+      quiz = s.questions;
+      const me = s.players.find((p) => p.id === playerId);
+      current = me ? me.answered : 0;
+      correctCount = me ? me.score : 0;
+      results = [];
+      if (current >= quiz.length) { showResult(); return; }
+      show(quizScreen);
+      renderQuestion();
+    }
+  </script>
+</body>
+</html>

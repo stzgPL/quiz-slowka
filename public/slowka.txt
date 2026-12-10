@@ -1,0 +1,100 @@
+# Wpisuj jedno słówko w każdej linii w formacie:
+# angielski | polski
+# Nie używaj znaku | wewnątrz słówka ani tłumaczenia.
+
+apply for a job | ubiegać się o pracę
+apply to a university | złożyć podanie o przyjęcie na studia
+be more independent | być bardziej niezależnym
+do a bungee jump | skoczyć na bungee
+get a credit card | dostać kartę kredytową
+get a driving licence | dostać prawo jazdy
+get a job | dostać pracę
+go abroad | wyjechać za granicę
+leave home | wyprowadzić się z domu
+open a bank account | otworzyć konto bankowe
+pass my final exams | zdać egzaminy końcowe
+pay my own bills | płacić własne rachunki
+rent a flat | wynajmować mieszkanie
+start my own business | rozpocząć własny biznes
+start saving money | zacząć oszczędzać pieniądze
+take part in a race | brać udział w wyścigu
+take up a new hobby | znaleźć nowe hobby
+turn eighteen | skończyć osiemnaście lat
+I can hardly wait | nie mogę się doczekać
+no big deal | nic takiego, żaden problem
+no pain, no gain | bez pracy nie ma kołaczy
+to be honest | szczerze mówiąc
+acquaintance | znajomy
+admire | podziwiać
+become famous | stać się sławnym
+become rich | stać się bogatym
+best friend | najlepszy przyjaciel
+boyfriend | chłopak
+break up | zerwać
+classmate | kolega z klasy
+colleague | kolega z pracy
+earn money | zarabiać pieniądze
+fall out with | pokłócić się z
+finish school | skończyć szkołę
+get a degree | otrzymać stopień naukowy
+get on well with | mieć dobre relacje z
+get work experience | zdobyć doświadczenie zawodowe
+girlfriend | dziewczyna
+go to university | iść na uniwersytet
+hang out with | spędzać czas z
+have a lot in common | mieć wiele wspólnego
+idol | idol
+inspire | inspirować
+leader | lider
+learn how to cook | uczyć się gotować
+learn to drive | uczyć się prowadzić samochód
+lose touch | stracić kontakt
+respect | szanować
+role model | wzór do naśladowania
+work for a company | pracować dla firmy
+brave | odważny
+celebrate | świętować
+ceremony | uroczystość
+lecture | wykład
+sensible | rozsądny
+take risks | podejmować ryzyko
+be an only child | być jedynakiem
+be born | urodzić się
+celebrate a wedding anniversary | świętować rocznicę ślubu
+childhood | dzieciństwo
+elderly | w podeszłym wieku, starszy
+get married | pobrać się
+grow up | dorastać
+middle-aged | w średnim wieku
+relative | krewny
+start a family | założyć rodzinę
+teenager | nastolatek
+twin | bliźniak
+All Saints' Day | Dzień Wszystkich Świętych
+Boxing Day | drugi dzień Świąt Bożego Narodzenia
+Christmas Day | Boże Narodzenie
+Christmas Eve | Wigilia
+commitment | zobowiązanie
+courage | odwaga
+cousin | kuzyn
+dad | tata
+Easter | Wielkanoc
+friendship | przyjaźń
+generosity | szczodrość
+grandfather | dziadek
+grandparent | dziadek, babcia
+honesty | szczerość
+husband | mąż
+Independence Day | Dzień Niepodległości
+look up to | podziwiać kogoś
+loyalty | lojalność
+mother | matka
+name day | imieniny
+New Year's Eve | Sylwester
+niece | siostrzenica, bratanica
+open-mindedness | otwartość umysłu
+reliability | niezawodność
+sister | siostra
+son | syn
+uncle | stryj, wujek
+wedding reception | przyjęcie weselne

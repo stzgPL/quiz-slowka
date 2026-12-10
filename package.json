@@ -1,0 +1,6 @@
+{
+  "name": "quiz-slowka",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@netlify/neon": "^0.1.0" }
+}
